@@ -110,3 +110,28 @@ def check_paths(widget):
         widget.paths.tracks_directory
         == brainreg_dir / "segmentation" / "atlas_space" / "tracks"
     )
+
+
+def test_remove_layers_after_deleting_track_and_region_layers(
+    segmentation_widget_with_data_atlas_space, monkeypatch
+):
+    """Ensure deleting track or region layers does not break remove_layers."""
+    widget = segmentation_widget_with_data_atlas_space
+    assert len(widget.track_layers) == 1
+    assert len(widget.label_layers) == 1
+
+    track_layer = widget.track_layers[0]
+    region_layer = widget.label_layers[0]
+
+    del widget.viewer.layers[track_layer.name]
+    assert widget.track_layers == []
+
+    del widget.viewer.layers[region_layer.name]
+    assert widget.label_layers == []
+
+    monkeypatch.setattr(
+        "brainglobe_segmentation.segment.display_warning",
+        lambda *args, **kwargs: True,
+    )
+    assert widget.remove_layers() is True
+    assert len(widget.viewer.layers) == 0
