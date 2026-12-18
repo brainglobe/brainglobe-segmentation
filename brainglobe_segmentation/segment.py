@@ -45,6 +45,7 @@ class SegmentationWidget(QWidget):
 
         # general variables
         self.viewer = viewer
+        self.viewer.layers.events.removed.connect(self._on_layer_removed)
 
         # Main layers
 
@@ -445,6 +446,19 @@ class SegmentationWidget(QWidget):
         )
         return
 
+    def _on_layer_removed(self, event):
+        layer = event.value
+        if layer in self.track_layers:
+            self.track_layers.remove(layer)
+        if layer in self.label_layers:
+            self.label_layers.remove(layer)
+        if layer is self.base_layer:
+            self.base_layer = None
+        if layer is self.annotations_layer:
+            self.annotations_layer = None
+        if layer is self.hemispheres_layer:
+            self.hemispheres_layer = None
+
     def remove_layers(self):
         """
         TODO: This needs work. Runs into an error currently
@@ -467,9 +481,10 @@ class SegmentationWidget(QWidget):
 
             # Remove old layers
             for layer in all_layers:
-                self.viewer.layers.remove(layer)
-                self.track_layers = []
-                self.label_layers = []
+                if layer in self.viewer.layers:
+                    self.viewer.layers.remove(layer)
+            self.track_layers = []
+            self.label_layers = []
         return True
 
     def save(self, override=True):
